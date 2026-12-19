@@ -32,6 +32,7 @@ const (
 
 // OIDCConfig configures single sign-on against Keycloak.
 type OIDCConfig struct {
+	Name         string   // shown on the login page: "Sign in with <Name>"
 	Issuer       string   // realm URL, e.g. https://sso.example.com/realms/acme
 	ClientID     string   //
 	ClientSecret string   // empty for a public client
@@ -39,7 +40,7 @@ type OIDCConfig struct {
 	AllowedRoles []string // realm or client roles that may sign in; "*" = any account
 }
 
-// Enabled reports whether any SSO setting is present.
+// Enabled reports whether any SSO setting is present (Name alone does not count).
 func (c OIDCConfig) Enabled() bool {
 	return c.Issuer != "" || c.ClientID != "" || c.ClientSecret != "" || len(c.AllowedRoles) > 0
 }

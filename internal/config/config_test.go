@@ -63,11 +63,15 @@ func TestSSODoesNotGenerateAPassword(t *testing.T) {
 	t.Setenv("OIDC_ISSUER", "https://sso.example.com/realms/acme")
 	t.Setenv("OIDC_ALLOWED_ROLES", "viewer, admin")
 	t.Setenv("PUBLIC_URL", "https://logs.example.com/")
+	if got := Load().OIDC.Name; got != "SSO" {
+		t.Fatalf("unexpected default SSO name %q", got)
+	}
+	t.Setenv("OIDC_NAME", "ACME SSO")
 	cfg := Load()
 	if cfg.AuthPassword != "" || cfg.AuthPasswordGenerated {
 		t.Fatalf("expected no password with SSO, got %q", cfg.AuthPassword)
 	}
-	if !cfg.OIDC.Enabled() || len(cfg.OIDC.AllowedRoles) != 2 || cfg.OIDC.PublicURL != "https://logs.example.com" {
+	if !cfg.OIDC.Enabled() || len(cfg.OIDC.AllowedRoles) != 2 || cfg.OIDC.PublicURL != "https://logs.example.com" || cfg.OIDC.Name != "ACME SSO" {
 		t.Fatalf("unexpected SSO settings: %+v", cfg.OIDC)
 	}
 }

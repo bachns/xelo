@@ -33,11 +33,13 @@ func main() {
 	}
 
 	var sso *auth.OIDC // nil when SSO is not configured
+	ssoName := ""
 	if cfg.OIDC.Enabled() {
 		var err error
 		if sso, err = auth.NewOIDC(cfg.OIDC, authMgr); err != nil {
 			log.Fatalf("invalid SSO configuration: %v", err)
 		}
+		ssoName = cfg.OIDC.Name
 		log.Printf("SSO sign-in enabled (issuer=%s, client=%s, roles=%s)",
 			cfg.OIDC.Issuer, cfg.OIDC.ClientID, strings.Join(cfg.OIDC.AllowedRoles, ","))
 		// Only a warning: the SSO server is contacted again at each sign-in.
@@ -47,7 +49,7 @@ func main() {
 			}
 		}()
 	}
-	loginPage := web.LoginPage(cfg.AuthPassword != "", sso != nil)
+	loginPage := web.LoginPage(cfg.AuthPassword != "", ssoName)
 
 	hub := stream.NewHub(ctx, cfg.Brokers, cfg.DemoMode)
 	hub.DemoRate = cfg.DemoRate

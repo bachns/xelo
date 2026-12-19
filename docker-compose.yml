@@ -16,6 +16,7 @@ services:
       # Sign-in: set these in a .env file next to this one (see .env.example)
       AUTH_PASSWORD: "${AUTH_PASSWORD:-}"
       PUBLIC_URL: "${PUBLIC_URL:-}"
+      OIDC_NAME: "${OIDC_NAME:-}"
       OIDC_ISSUER: "${OIDC_ISSUER:-}"
       OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
       OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
