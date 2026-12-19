@@ -22,6 +22,7 @@ type Config struct {
 	DemoRate              int // demo records per second per topic (load testing)
 	AuthPassword          string
 	AuthPasswordGenerated bool
+	OIDC                  auth.OIDCConfig // Keycloak single sign-on
 }
 
 func Load() Config {
@@ -54,8 +55,17 @@ func Load() Config {
 	}
 
 	authPassword := strings.TrimSpace(os.Getenv("AUTH_PASSWORD"))
+	oidcCfg := auth.OIDCConfig{
+		Issuer:       getEnv("OIDC_ISSUER", ""),
+		ClientID:     getEnv("OIDC_CLIENT_ID", ""),
+		ClientSecret: getEnv("OIDC_CLIENT_SECRET", ""),
+		AllowedRoles: splitCSV(os.Getenv("OIDC_ALLOWED_ROLES")),
+		PublicURL:    strings.TrimRight(getEnv("PUBLIC_URL", ""), "/"),
+	}
+
+	// With SSO, the password is an opt-in fallback: never make one up.
 	generated := false
-	if authPassword == "" {
+	if authPassword == "" && !oidcCfg.Enabled() {
 		authPassword = auth.GeneratePassword(8)
 		generated = true
 	}
@@ -71,6 +81,7 @@ func Load() Config {
 		DemoRate:              getEnvInt("DEMO_RATE", 25),
 		AuthPassword:          authPassword,
 		AuthPasswordGenerated: generated,
+		OIDC:                  oidcCfg,
 	}
 }
 

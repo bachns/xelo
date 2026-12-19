@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XELO · Real-time Log Tail Monitoring</title>
-  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
-  <link rel="manifest" href="/assets/brand/site.webmanifest" />
+  <link rel="icon" href="/assets/brand/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=2" />
+  <link rel="manifest" href="/assets/brand/site.webmanifest?v=2" />
   <meta name="theme-color" content="#011627" />
   <meta name="description" content="Real-time log tail monitoring system by Bach Nguyen" />
   <link rel="stylesheet" href="/assets/xterm/xterm.min.css" />
@@ -2022,8 +2022,14 @@
         pushRate(s.raw_rate, s.shown_rate);
       });
 
-      eventSource.onerror = () => {
+      const source = eventSource;
+      source.onerror = async () => {
         setStatus("error");
+        // The browser gives up (CLOSED) on an HTTP error; after the session has
+        // ended that is a 401, so go back to the login page.
+        if (source.readyState !== EventSource.CLOSED) return;
+        const res = await fetch("/api/topics").catch(() => null);
+        if (res && res.status === 401) window.location.href = "/login";
       };
       eventSource.onopen = () => {
         setStatus(paused ? "paused" : "live");
@@ -2066,8 +2072,9 @@
         eventSource.close();
         eventSource = null;
       }
-      await fetch("/api/logout", { method: "POST" }).catch(() => {});
-      window.location.href = "/login";
+      // After an SSO sign-in the server also returns the SSO logout address.
+      const out = await fetch("/api/logout", { method: "POST" }).then((r) => r.json()).catch(() => ({}));
+      window.location.href = out.redirect || "/login";
     });
     rateSelect.addEventListener("change", connect);
 

@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <style>
-    .dim { fill: #8a8478; }
-    .mid { fill: #4a463f; }
-    .tail { fill: #d98924; }
+    .dim { fill: #7b8794; }
+    .mid { fill: #3d4a5c; }
+    .tail { fill: #4876d6; }
     @media (prefers-color-scheme: dark) {
-      .dim { fill: #8c8374; }
-      .mid { fill: #c2b8a8; }
-      .tail { fill: #e5a04a; }
+      .dim { fill: #8391a1; }
+      .mid { fill: #b5bfcd; }
+      .tail { fill: #82aaff; }
     }
   </style>
   <rect class="dim" x="6" y="8" width="32" height="8" rx="2"/>

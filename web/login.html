@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign in · XELO</title>
-  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/favicon.ico" sizes="48x48" />
-  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png" />
-  <link rel="manifest" href="/assets/brand/site.webmanifest" />
+  <link rel="icon" href="/assets/brand/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?v=2" />
+  <link rel="manifest" href="/assets/brand/site.webmanifest?v=2" />
   <meta name="theme-color" content="#011627" />
   <link rel="stylesheet" href="/assets/fonts/fonts.css" />
   <style>
@@ -16,6 +16,15 @@
       --text: #d6deeb;
       --accent: #82aaff;
       --red: #f65a56;
+      /* ANSI colours of the Night Owl terminal theme: background log text only */
+      --ansi-dim: #637777;
+      --ansi-red: #ef5350;
+      --ansi-green: #22da6e;
+      --ansi-yellow: #ffeb95;
+      --ansi-blue: #82aaff;
+      --ansi-magenta: #c792ea;
+      --ansi-cyan: #7fdbca;
+      --ansi-teal: #21c7a8;
       --panel: color-mix(in srgb, var(--bg) 90%, var(--text));
       --surface: color-mix(in srgb, var(--bg) 95%, var(--text));
       --border: color-mix(in srgb, var(--bg) 80%, var(--text));
@@ -42,7 +51,35 @@
       place-items: center;
     }
 
+    /* Background: a dimmed live tail of made-up log lines */
+    .tail {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      opacity: 0.34;
+    }
+    .tail-lines {
+      position: absolute;
+      left: 16px;
+      bottom: 14px;
+      font: 400 var(--fs-md)/22px var(--mono);
+      white-space: pre;
+    }
+    .tail-lines div { height: 22px; }
+    .tail-lines b { font-weight: 600; }
+    .dim { color: var(--ansi-dim); }
+    .red { color: var(--ansi-red); }
+    .green { color: var(--ansi-green); }
+    .yellow { color: var(--ansi-yellow); }
+    .blue { color: var(--ansi-blue); }
+    .magenta { color: var(--ansi-magenta); }
+    .cyan { color: var(--ansi-cyan); }
+    .teal { color: var(--ansi-teal); }
+
     .card {
+      position: relative;
       width: min(392px, calc(100vw - 32px));
       padding: 28px 26px 24px;
       background: var(--panel);
@@ -149,10 +186,13 @@
       color: var(--red);
     }
 
-    button[type="submit"] {
+    button[type="submit"],
+    .sso-btn {
+      display: grid;
+      place-items: center;
       width: 100%;
       height: 38px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: 4px;
       background: var(--accent);
       color: var(--bg);
@@ -160,13 +200,42 @@
       font-size: var(--fs-md);
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
       transition: opacity 0.15s;
     }
-    button[type="submit"]:hover { opacity: 0.92; }
+    button[type="submit"]:hover,
+    .sso-btn:hover { opacity: 0.92; }
+    button:focus-visible,
+    .sso-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
+
+    /* Sign-in methods: the server sets data-auth to "password", "sso" or both */
+    body:not([data-auth~="sso"]) .sso,
+    body:not([data-auth~="password"]) #loginForm,
+    body:not([data-auth="password sso"]) .or { display: none; }
+    .sso .error { margin: 0 0 12px; min-height: 0; line-height: 1.5; }
+    .sso .error:empty { display: none; }
+    .or {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0 16px;
+      font-size: var(--fs-sm);
+      color: var(--muted);
+    }
+    .or::before,
+    .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    /* One primary action: next to SSO, the password button is secondary */
+    [data-auth="password sso"] button[type="submit"] {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
   </style>
 </head>
-<body>
+<body data-auth="password">
+  <div class="tail" aria-hidden="true"><div id="tailLines" class="tail-lines"></div></div>
+
   <main class="card">
     <div class="brand">
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
@@ -182,10 +251,16 @@
       </div>
     </div>
 
+    <div class="sso">
+      <div id="ssoError" class="error" role="alert"></div>
+      <a id="ssoBtn" class="sso-btn" href="/auth/login">Sign in with SSO</a>
+    </div>
+    <div class="or">or</div>
+
     <form id="loginForm" autocomplete="off">
       <label for="password">Password</label>
       <div class="input-wrap">
-        <input id="password" name="password" type="password" placeholder="Enter password" required autofocus autocomplete="current-password" />
+        <input id="password" name="password" type="password" placeholder="Enter password" required autocomplete="current-password" />
         <button id="toggleVis" class="toggle-btn" type="button" aria-label="Show password">
           <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -201,6 +276,26 @@
     const errorMsg = document.getElementById("errorMsg");
     const submitBtn = document.getElementById("submitBtn");
     const toggleVis = document.getElementById("toggleVis");
+
+    const methods = document.body.dataset.auth.split(" ");
+    if (methods.includes("sso")) showSSOError();
+    else pwdInput.focus();
+
+    // The SSO callback reports failures as /login?error=<code>.
+    function showSSOError() {
+      const code = new URLSearchParams(location.search).get("error");
+      if (!code) return;
+      const messages = {
+        denied: "Your account is not allowed to use XELO. Ask an administrator for access, or sign in with another account.",
+        cancelled: "Sign-in was cancelled.",
+        expired: "The sign-in attempt expired. Please try again.",
+        unavailable: "The SSO server cannot be reached. Please try again later.",
+      };
+      document.getElementById("ssoError").textContent = messages[code] || "SSO sign-in failed. Please try again.";
+      // Otherwise the SSO server would silently pick the same account again.
+      if (code === "denied") document.getElementById("ssoBtn").href = "/auth/login?switch=1";
+      history.replaceState(null, "", "/login");
+    }
 
     toggleVis.addEventListener("click", () => {
       const showing = pwdInput.type === "text";
@@ -236,6 +331,51 @@
         submitBtn.disabled = false;
       }
     });
+
+    // Background live tail. Every value is invented: this page is public, so it
+    // must never show real topics, hosts or users.
+    (() => {
+      const box = document.getElementById("tailLines");
+      const pick = (list) => list[Math.floor(Math.random() * list.length)];
+      const int = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+      const hex = (n) => Array.from({ length: n }, () => int(0, 15).toString(16)).join("");
+      const topics = [["web.nginx", "cyan"], ["api.gateway", "magenta"], ["auth.service", "blue"]];
+      const codes = [200, 200, 200, 200, 200, 201, 204, 304, 401, 404, 500];
+      const paths = ["/api/v1/orders", "/api/v1/login", "/api/v1/reports", "/api/v1/search", "/api/v1/sessions", "/assets/app.js", "/health"];
+
+      function addLine(ms) {
+        const time = new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(11, 23);
+        const [topic, color] = pick(topics);
+        const code = pick(codes);
+        const row = document.createElement("div");
+        row.innerHTML =
+          `<span class="dim">${time}</span> <b class="${color}">[${topic.padEnd(12)}]</b> ` +
+          `<b class="${code >= 500 ? "red" : code >= 400 ? "yellow" : "green"}">[${code}]</b> ` +
+          `<span class="teal">${`192.0.2.${int(2, 254)}`.padEnd(12)}</span> ` +
+          `<b>${pick(["GET ", "GET ", "POST", "PUT "])}</b> ${pick(paths).padEnd(17)} ` +
+          `<span class="dim">${`(${int(8, 420)}ms)`.padEnd(7)}</span> ` +
+          `<span class="green">user=${pick(["alice", "bob", "carol", "batch"]).padEnd(5)}</span> ` +
+          `<span class="dim">node=node-0${int(1, 4)} bytes=${String(int(180, 48000)).padEnd(5)} req=${hex(8)} ` +
+          `upstream=10.0.${int(0, 9)}.${int(10, 99)}:8080 trace=${hex(32)} span=${hex(16)} session=${hex(32)}</span>`;
+        box.append(row);
+      }
+
+      const rows = Math.ceil(Math.max(innerHeight, screen.height) / 22) + 1;
+      const now = Date.now();
+      for (let i = rows; i > 0; i--) addLine(now - i * 420);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      // requestAnimationFrame stops by itself while the tab is hidden.
+      let due = 0;
+      requestAnimationFrame(function frame(ts) {
+        if (ts >= due) {
+          addLine(Date.now());
+          box.firstChild.remove();
+          due = ts + int(210, 630);
+        }
+        requestAnimationFrame(frame);
+      });
+    })();
   </script>
 </body>
 </html>
