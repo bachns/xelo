@@ -59,6 +59,15 @@ docker compose up -d --build
 
 Then open your browser at: `http://<server-ip>:8080`
 
+## Prebuilt Image
+
+Every merge into `main` that passes the tests publishes an image (linux/amd64) to the GitHub Container Registry:
+
+| Tag | Use |
+| :--- | :--- |
+| `ghcr.io/bachns/xelo:<commit>` | One exact version (full commit hash). Use it in production, and to roll back |
+| `ghcr.io/bachns/xelo:latest` | The newest `main` |
+
 ## Try It with Sample Data (no Redpanda connection required)
 
 ```bash
