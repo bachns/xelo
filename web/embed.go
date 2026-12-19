@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"embed"
+	"html"
 	"strings"
 )
 
@@ -16,16 +17,21 @@ var LoginHTML []byte
 var AssetsFS embed.FS
 
 // LoginPage returns login.html with the enabled sign-in methods switched on.
-func LoginPage(password, sso bool) []byte {
+// ssoName is shown on the SSO button; empty means SSO is off.
+func LoginPage(password bool, ssoName string) []byte {
 	var methods []string
 	if password {
 		methods = append(methods, "password")
 	}
-	if sso {
+	if ssoName != "" {
 		methods = append(methods, "sso")
 	}
-	return bytes.Replace(LoginHTML, []byte(loginMethodsAttr), []byte(`data-auth="`+strings.Join(methods, " ")+`">`), 1)
+	page := bytes.Replace(LoginHTML, []byte(loginMethodsAttr), []byte(`data-auth="`+strings.Join(methods, " ")+`">`), 1)
+	return bytes.Replace(page, []byte(ssoLabel), []byte("Sign in with "+html.EscapeString(ssoName)+"<"), 1)
 }
 
-// loginMethodsAttr is the <body> attribute as written in login.html.
-const loginMethodsAttr = `data-auth="password">`
+// Placeholders as written in login.html.
+const (
+	loginMethodsAttr = `data-auth="password">`
+	ssoLabel         = "Sign in with SSO<"
+)

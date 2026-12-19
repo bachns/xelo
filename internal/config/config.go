@@ -56,6 +56,7 @@ func Load() Config {
 
 	authPassword := strings.TrimSpace(os.Getenv("AUTH_PASSWORD"))
 	oidcCfg := auth.OIDCConfig{
+		Name:         getEnv("OIDC_NAME", "SSO"),
 		Issuer:       getEnv("OIDC_ISSUER", ""),
 		ClientID:     getEnv("OIDC_CLIENT_ID", ""),
 		ClientSecret: getEnv("OIDC_CLIENT_SECRET", ""),

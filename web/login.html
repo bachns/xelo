@@ -225,8 +225,8 @@
     }
     .or::before,
     .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-    /* One primary action: next to SSO, the password button is secondary */
-    [data-auth="password sso"] button[type="submit"] {
+    /* One primary action: below the password form, the SSO button is secondary */
+    [data-auth="password sso"] .sso-btn {
       background: transparent;
       border-color: var(--border);
       color: var(--text);
@@ -251,12 +251,6 @@
       </div>
     </div>
 
-    <div class="sso">
-      <div id="ssoError" class="error" role="alert"></div>
-      <a id="ssoBtn" class="sso-btn" href="/auth/login">Sign in with SSO</a>
-    </div>
-    <div class="or">or</div>
-
     <form id="loginForm" autocomplete="off">
       <label for="password">Password</label>
       <div class="input-wrap">
@@ -268,6 +262,12 @@
       <div id="errorMsg" class="error" role="alert"></div>
       <button id="submitBtn" type="submit">Sign in</button>
     </form>
+
+    <div class="or">or</div>
+    <div class="sso">
+      <div id="ssoError" class="error" role="alert"></div>
+      <a id="ssoBtn" class="sso-btn" href="/auth/login">Sign in with SSO</a>
+    </div>
   </main>
 
   <script>
@@ -278,13 +278,13 @@
     const toggleVis = document.getElementById("toggleVis");
 
     const methods = document.body.dataset.auth.split(" ");
-    if (methods.includes("sso")) showSSOError();
-    else pwdInput.focus();
+    const failed = methods.includes("sso") && showSSOError();
+    if (methods.includes("password") && !failed) pwdInput.focus();
 
-    // The SSO callback reports failures as /login?error=<code>.
+    // The SSO callback reports failures as /login?error=<code>. Returns whether there was one.
     function showSSOError() {
       const code = new URLSearchParams(location.search).get("error");
-      if (!code) return;
+      if (!code) return false;
       const messages = {
         denied: "Your account is not allowed to use XELO. Ask an administrator for access, or sign in with another account.",
         cancelled: "Sign-in was cancelled.",
@@ -295,6 +295,7 @@
       // Otherwise the SSO server would silently pick the same account again.
       if (code === "denied") document.getElementById("ssoBtn").href = "/auth/login?switch=1";
       history.replaceState(null, "", "/login");
+      return true;
     }
 
     toggleVis.addEventListener("click", () => {

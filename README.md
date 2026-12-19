@@ -79,6 +79,7 @@ docker run --rm -p 8080:8080 -e DEMO_MODE=true xelo:latest
 | `AUTH_PASSWORD` | *(random 8 chars)* | Login password; if omitted, an 8-character password is generated on startup and printed to logs. With SSO configured, password sign-in is off unless this is set |
 | `PUBLIC_URL` | *(empty)* | Address users open XELO at, e.g. `https://logs.example.com`. Required for SSO |
 | `OIDC_ISSUER` | *(empty)* | Keycloak realm URL, e.g. `https://sso.example.com/realms/acme`. Setting it turns SSO on |
+| `OIDC_NAME` | `SSO` | Name on the SSO button: `ACME SSO` gives "Sign in with ACME SSO" |
 | `OIDC_CLIENT_ID` | *(empty)* | Keycloak client ID |
 | `OIDC_CLIENT_SECRET` | *(empty)* | Client secret (leave empty for a public client) |
 | `OIDC_ALLOWED_ROLES` | *(empty)* | Comma-separated roles that may sign in: realm roles, or roles of this client. Required for SSO; `*` lets in every account of the realm |
@@ -99,6 +100,7 @@ docker run --rm -p 8080:8080 -e DEMO_MODE=true xelo:latest
    OIDC_CLIENT_ID=xelo
    OIDC_CLIENT_SECRET=...
    OIDC_ALLOWED_ROLES=viewer
+   OIDC_NAME=ACME SSO
    ```
 
    Set `AUTH_PASSWORD` as well to keep the password form as a fallback.
