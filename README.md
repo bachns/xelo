@@ -76,7 +76,38 @@ docker run --rm -p 8080:8080 -e DEMO_MODE=true xelo:latest
 | `DEFAULT_RATE` | `60` | Default lines-per-second limit (`0` = Full) |
 | `DEMO_MODE` | `false` | Set to `true` to generate sample logs for UI testing |
 | `DEMO_RATE` | `25` | Demo records per second per topic (only with `DEMO_MODE=true`); raise it (e.g. `20000`) to load-test |
-| `AUTH_PASSWORD` | *(random 8 chars)* | Login password; if omitted, an 8-character password is generated on startup and printed to logs |
+| `AUTH_PASSWORD` | *(random 8 chars)* | Login password; if omitted, an 8-character password is generated on startup and printed to logs. With SSO configured, password sign-in is off unless this is set |
+| `PUBLIC_URL` | *(empty)* | Address users open XELO at, e.g. `https://logs.example.com`. Required for SSO |
+| `OIDC_ISSUER` | *(empty)* | Keycloak realm URL, e.g. `https://sso.example.com/realms/acme`. Setting it turns SSO on |
+| `OIDC_CLIENT_ID` | *(empty)* | Keycloak client ID |
+| `OIDC_CLIENT_SECRET` | *(empty)* | Client secret (leave empty for a public client) |
+| `OIDC_ALLOWED_ROLES` | *(empty)* | Comma-separated roles that may sign in: realm roles, or roles of this client. Required for SSO; `*` lets in every account of the realm |
+
+## Keycloak SSO
+
+1. In the realm, create an **OpenID Connect** client, for example `xelo`:
+   - *Client authentication*: on. *Authentication flow*: only **Standard flow**.
+   - *Valid redirect URIs*: `<PUBLIC_URL>/auth/callback`
+   - *Valid post logout redirect URIs*: `<PUBLIC_URL>/login`
+   - *Advanced → Proof Key for Code Exchange*: `S256` (recommended)
+2. In the client's *Roles* tab, create the role `viewer` and assign it to the users or groups that may read logs. A realm role named `viewer` is accepted too, so check that the realm does not already use that name for something else.
+3. Put the settings in `.env` and restart:
+
+   ```bash
+   PUBLIC_URL=https://logs.example.com
+   OIDC_ISSUER=https://sso.example.com/realms/acme
+   OIDC_CLIENT_ID=xelo
+   OIDC_CLIENT_SECRET=...
+   OIDC_ALLOWED_ROLES=viewer
+   ```
+
+   Set `AUTH_PASSWORD` as well to keep the password form as a fallback.
+
+Notes:
+- The XELO server itself must be able to reach `OIDC_ISSUER` over HTTPS. It starts even if Keycloak is down, and tries again at each sign-in.
+- An SSO session lasts 8 hours, then open streams stop and the user signs in again. A role removed in Keycloak therefore takes effect within 8 hours (restart XELO to apply it at once).
+- *Sign out* ends both the XELO session and the Keycloak session.
+- The client's roles must be in the access token. Keycloak does this by default through the `roles` client scope.
 
 ## Performance notes
 

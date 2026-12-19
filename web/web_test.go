@@ -43,3 +43,18 @@ func TestPagesLinkTheFavicon(t *testing.T) {
 		}
 	}
 }
+
+func TestLoginPageMethods(t *testing.T) {
+	for _, tc := range []struct {
+		password, sso bool
+		want          string
+	}{
+		{true, false, `<body data-auth="password">`},
+		{false, true, `<body data-auth="sso">`},
+		{true, true, `<body data-auth="password sso">`},
+	} {
+		if !bytes.Contains(LoginPage(tc.password, tc.sso), []byte(tc.want)) {
+			t.Errorf("LoginPage(%v, %v) lacks %s", tc.password, tc.sso, tc.want)
+		}
+	}
+}

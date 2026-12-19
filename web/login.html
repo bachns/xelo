@@ -186,10 +186,13 @@
       color: var(--red);
     }
 
-    button[type="submit"] {
+    button[type="submit"],
+    .sso-btn {
+      display: grid;
+      place-items: center;
       width: 100%;
       height: 38px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: 4px;
       background: var(--accent);
       color: var(--bg);
@@ -197,13 +200,40 @@
       font-size: var(--fs-md);
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
       transition: opacity 0.15s;
     }
-    button[type="submit"]:hover { opacity: 0.92; }
+    button[type="submit"]:hover,
+    .sso-btn:hover { opacity: 0.92; }
+    button:focus-visible,
+    .sso-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
+
+    /* Sign-in methods: the server sets data-auth to "password", "sso" or both */
+    body:not([data-auth~="sso"]) .sso,
+    body:not([data-auth~="password"]) #loginForm,
+    body:not([data-auth="password sso"]) .or { display: none; }
+    .sso .error { margin: 0 0 12px; min-height: 0; line-height: 1.5; }
+    .sso .error:empty { display: none; }
+    .or {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0 16px;
+      font-size: var(--fs-sm);
+      color: var(--muted);
+    }
+    .or::before,
+    .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    /* One primary action: next to SSO, the password button is secondary */
+    [data-auth="password sso"] button[type="submit"] {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
   </style>
 </head>
-<body>
+<body data-auth="password">
   <div class="tail" aria-hidden="true"><div id="tailLines" class="tail-lines"></div></div>
 
   <main class="card">
@@ -221,10 +251,16 @@
       </div>
     </div>
 
+    <div class="sso">
+      <div id="ssoError" class="error" role="alert"></div>
+      <a id="ssoBtn" class="sso-btn" href="/auth/login">Sign in with SSO</a>
+    </div>
+    <div class="or">or</div>
+
     <form id="loginForm" autocomplete="off">
       <label for="password">Password</label>
       <div class="input-wrap">
-        <input id="password" name="password" type="password" placeholder="Enter password" required autofocus autocomplete="current-password" />
+        <input id="password" name="password" type="password" placeholder="Enter password" required autocomplete="current-password" />
         <button id="toggleVis" class="toggle-btn" type="button" aria-label="Show password">
           <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -240,6 +276,26 @@
     const errorMsg = document.getElementById("errorMsg");
     const submitBtn = document.getElementById("submitBtn");
     const toggleVis = document.getElementById("toggleVis");
+
+    const methods = document.body.dataset.auth.split(" ");
+    if (methods.includes("sso")) showSSOError();
+    else pwdInput.focus();
+
+    // The SSO callback reports failures as /login?error=<code>.
+    function showSSOError() {
+      const code = new URLSearchParams(location.search).get("error");
+      if (!code) return;
+      const messages = {
+        denied: "Your account is not allowed to use XELO. Ask an administrator for access, or sign in with another account.",
+        cancelled: "Sign-in was cancelled.",
+        expired: "The sign-in attempt expired. Please try again.",
+        unavailable: "The SSO server cannot be reached. Please try again later.",
+      };
+      document.getElementById("ssoError").textContent = messages[code] || "SSO sign-in failed. Please try again.";
+      // Otherwise the SSO server would silently pick the same account again.
+      if (code === "denied") document.getElementById("ssoBtn").href = "/auth/login?switch=1";
+      history.replaceState(null, "", "/login");
+    }
 
     toggleVis.addEventListener("click", () => {
       const showing = pwdInput.type === "text";

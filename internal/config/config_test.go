@@ -57,3 +57,17 @@ func TestPrefixWildcardAndCustomExcludes(t *testing.T) {
 		t.Fatal("expected non-matching topic to be rejected")
 	}
 }
+
+func TestSSODoesNotGenerateAPassword(t *testing.T) {
+	t.Setenv("AUTH_PASSWORD", "")
+	t.Setenv("OIDC_ISSUER", "https://sso.example.com/realms/acme")
+	t.Setenv("OIDC_ALLOWED_ROLES", "viewer, admin")
+	t.Setenv("PUBLIC_URL", "https://logs.example.com/")
+	cfg := Load()
+	if cfg.AuthPassword != "" || cfg.AuthPasswordGenerated {
+		t.Fatalf("expected no password with SSO, got %q", cfg.AuthPassword)
+	}
+	if !cfg.OIDC.Enabled() || len(cfg.OIDC.AllowedRoles) != 2 || cfg.OIDC.PublicURL != "https://logs.example.com" {
+		t.Fatalf("unexpected SSO settings: %+v", cfg.OIDC)
+	}
+}

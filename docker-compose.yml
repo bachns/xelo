@@ -13,4 +13,10 @@ services:
       DEFAULT_TOPIC: "vgca_ads_logs"
       DEFAULT_RATE: "60"
       DEMO_MODE: "false"
-      AUTH_PASSWORD: ""
+      # Sign-in: set these in a .env file next to this one (see .env.example)
+      AUTH_PASSWORD: "${AUTH_PASSWORD:-}"
+      PUBLIC_URL: "${PUBLIC_URL:-}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-}"
+      OIDC_CLIENT_ID: "${OIDC_CLIENT_ID:-}"
+      OIDC_CLIENT_SECRET: "${OIDC_CLIENT_SECRET:-}"
+      OIDC_ALLOWED_ROLES: "${OIDC_ALLOWED_ROLES:-}"

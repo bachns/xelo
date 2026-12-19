@@ -2022,8 +2022,14 @@
         pushRate(s.raw_rate, s.shown_rate);
       });
 
-      eventSource.onerror = () => {
+      const source = eventSource;
+      source.onerror = async () => {
         setStatus("error");
+        // The browser gives up (CLOSED) on an HTTP error; after the session has
+        // ended that is a 401, so go back to the login page.
+        if (source.readyState !== EventSource.CLOSED) return;
+        const res = await fetch("/api/topics").catch(() => null);
+        if (res && res.status === 401) window.location.href = "/login";
       };
       eventSource.onopen = () => {
         setStatus(paused ? "paused" : "live");
@@ -2066,8 +2072,9 @@
         eventSource.close();
         eventSource = null;
       }
-      await fetch("/api/logout", { method: "POST" }).catch(() => {});
-      window.location.href = "/login";
+      // After an SSO sign-in the server also returns the SSO logout address.
+      const out = await fetch("/api/logout", { method: "POST" }).then((r) => r.json()).catch(() => ({}));
+      window.location.href = out.redirect || "/login";
     });
     rateSelect.addEventListener("change", connect);
 

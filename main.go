@@ -25,11 +25,29 @@ func main() {
 	defer stop()
 
 	authMgr := auth.NewManager(cfg.AuthPassword)
-	if cfg.AuthPasswordGenerated {
+	switch {
+	case cfg.AuthPasswordGenerated:
 		log.Printf("AUTH_PASSWORD not set; generated random password: %s", cfg.AuthPassword)
-	} else {
-		log.Println("auth enabled (using AUTH_PASSWORD)")
+	case cfg.AuthPassword != "":
+		log.Println("password sign-in enabled (using AUTH_PASSWORD)")
 	}
+
+	var sso *auth.OIDC // nil when SSO is not configured
+	if cfg.OIDC.Enabled() {
+		var err error
+		if sso, err = auth.NewOIDC(cfg.OIDC, authMgr); err != nil {
+			log.Fatalf("invalid SSO configuration: %v", err)
+		}
+		log.Printf("SSO sign-in enabled (issuer=%s, client=%s, roles=%s)",
+			cfg.OIDC.Issuer, cfg.OIDC.ClientID, strings.Join(cfg.OIDC.AllowedRoles, ","))
+		// Only a warning: the SSO server is contacted again at each sign-in.
+		go func() {
+			if err := sso.Check(ctx); err != nil {
+				log.Printf("SSO server is not reachable yet: %v", err)
+			}
+		}()
+	}
+	loginPage := web.LoginPage(cfg.AuthPassword != "", sso != nil)
 
 	hub := stream.NewHub(ctx, cfg.Brokers, cfg.DemoMode)
 	hub.DemoRate = cfg.DemoRate
@@ -63,7 +81,7 @@ func main() {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write(web.LoginHTML)
+		_, _ = w.Write(loginPage)
 	})
 
 	mux.HandleFunc("POST /api/login", func(w http.ResponseWriter, r *http.Request) {
@@ -98,10 +116,21 @@ func main() {
 	})
 
 	mux.HandleFunc("POST /api/logout", func(w http.ResponseWriter, r *http.Request) {
-		authMgr.ClearSessionCookie(w, r)
+		sess := authMgr.EndSession(w, r)
+		resp := map[string]any{"ok": true}
+		if sso != nil && sess != nil && sess.IDToken != "" {
+			if u := sso.LogoutURL(sess.IDToken); u != "" {
+				resp["redirect"] = u
+			}
+		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"ok":true}`))
+		_ = json.NewEncoder(w).Encode(resp)
 	})
+
+	if sso != nil {
+		mux.HandleFunc("GET /auth/login", sso.HandleLogin)
+		mux.HandleFunc("GET "+auth.CallbackPath, sso.HandleCallback)
+	}
 
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -138,13 +167,17 @@ func main() {
 	})
 
 	mux.HandleFunc("GET /api/stream", func(w http.ResponseWriter, r *http.Request) {
-		if !authMgr.IsAuthenticated(r) {
+		sess := authMgr.Session(r)
+		if sess == nil {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(`{"error":"unauthorized"}`))
 			return
 		}
-		handleStream(w, r, cfg, hub)
+		// End the stream with the session, not only with the connection.
+		streamCtx, cancel := sess.Bind(r.Context())
+		defer cancel()
+		handleStream(w, r.WithContext(streamCtx), cfg, hub)
 	})
 
 	srv := &http.Server{
