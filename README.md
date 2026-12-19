@@ -105,6 +105,7 @@ docker run --rm -p 8080:8080 -e DEMO_MODE=true xelo:latest
 
 Notes:
 - The XELO server itself must be able to reach `OIDC_ISSUER` over HTTPS. It starts even if Keycloak is down, and tries again at each sign-in.
+- If Keycloak's certificate comes from a private CA, mount a folder with the root certificate (PEM) into the container and set `SSL_CERT_DIR` to it, e.g. `SSL_CERT_DIR=/certs`. The public CAs stay trusted.
 - An SSO session lasts 8 hours, then open streams stop and the user signs in again. A role removed in Keycloak therefore takes effect within 8 hours (restart XELO to apply it at once).
 - *Sign out* ends both the XELO session and the Keycloak session.
 - The client's roles must be in the access token. Keycloak does this by default through the `roles` client scope.
